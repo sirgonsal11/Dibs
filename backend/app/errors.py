@@ -32,6 +32,13 @@ class Forbidden(AppError):
     detail = "You are not allowed to do that"
 
 
+class Invalid(AppError):
+    """The request is well formed but breaks a business rule."""
+
+    status_code = 422
+    detail = "Invalid request"
+
+
 class InvalidPhoto(AppError):
     status_code = 422
     detail = "That is not a usable photo"

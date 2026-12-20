@@ -1,6 +1,8 @@
+from io import BytesIO
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy.orm import Session
 
 from app.main import app
@@ -17,6 +19,19 @@ from app.models import (
     User,
 )
 from app.services import auth
+
+
+def image_bytes(fmt: str = "JPEG", size=(64, 48), mode: str = "RGB", exif=None) -> bytes:
+    image = Image.new(mode, size, "red" if mode != "1" else 1)
+    output = BytesIO()
+    options = {"exif": exif} if exif is not None else {}
+    image.save(output, fmt, **options)
+    return output.getvalue()
+
+
+def photo_file(data: bytes | None = None, name: str = "photo.png") -> tuple:
+    """A multipart file entry for the `photo` field."""
+    return (name, data if data is not None else image_bytes("PNG"), "image/png")
 
 
 def make_room(client: TestClient, name: str = "Flat") -> dict:

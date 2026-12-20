@@ -6,18 +6,10 @@ from PIL import Image
 from app.errors import InvalidPhoto
 from app.services import photos
 from app.storage import LocalStorage
-from tests.helpers import make_room, make_task
+from tests.helpers import image_bytes, make_room, make_task
 
 GPS_IFD = 0x8825
 ORIENTATION = 0x0112
-
-
-def image_bytes(fmt: str = "JPEG", size=(64, 48), mode: str = "RGB", exif=None) -> bytes:
-    image = Image.new(mode, size, "red" if mode != "1" else 1)
-    output = BytesIO()
-    options = {"exif": exif} if exif is not None else {}
-    image.save(output, fmt, **options)
-    return output.getvalue()
 
 
 def decode(data: bytes) -> Image.Image:
