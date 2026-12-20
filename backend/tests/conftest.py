@@ -1,6 +1,6 @@
 """Tests run against a separate MySQL database, rolled back after each test."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -49,3 +49,26 @@ def client(session: Session) -> Iterator[TestClient]:
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make_client(client: TestClient) -> Callable[[str], TestClient]:
+    """Registers and logs in a new user, returning a client with its own cookies.
+
+    The user's details are on the returned client as `.user`.
+    """
+
+    def make(name: str) -> TestClient:
+        other = TestClient(app)
+        account = {
+            "email": f"{name.lower()}@example.com",
+            "password": "correct-horse",
+            "display_name": name,
+        }
+        registered = other.post("/auth/register", json=account)
+        assert registered.status_code == 201
+        assert other.post("/auth/login", json=account).status_code == 200
+        other.user = registered.json()
+        return other
+
+    return make

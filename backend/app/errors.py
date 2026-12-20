@@ -20,6 +20,23 @@ class WrongCredentials(AppError):
     detail = "Wrong email or password"
 
 
+class NotFound(AppError):
+    """Also used when the caller is not in the room, so existence is not leaked."""
+
+    status_code = 404
+    detail = "Not found"
+
+
+class Forbidden(AppError):
+    status_code = 403
+    detail = "You are not allowed to do that"
+
+
+class InviteUnusable(AppError):
+    status_code = 409
+    detail = "This invite cannot be used"
+
+
 class EmailTaken(AppError):
     status_code = 409
     detail = "That email is already registered"
