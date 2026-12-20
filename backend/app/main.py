@@ -1,6 +1,14 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
-from app.routers import health
+from app.errors import AppError
+from app.routers import auth, health
 
 app = FastAPI(title="Dibs")
 app.include_router(health.router)
+app.include_router(auth.router)
+
+
+@app.exception_handler(AppError)
+def handle_app_error(request: Request, error: AppError) -> JSONResponse:
+    return JSONResponse({"detail": error.detail}, status_code=error.status_code)

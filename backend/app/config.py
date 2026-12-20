@@ -1,7 +1,9 @@
 """Settings read from environment variables (or backend/.env)."""
 
+import secrets
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Local development credentials only, matching docker-compose.yml.
@@ -13,6 +15,14 @@ class Settings(BaseSettings):
 
     database_url: str = f"{_DEV_SERVER}/dibs?charset=utf8mb4"
     test_database_url: str = f"{_DEV_SERVER}/dibs_test?charset=utf8mb4"
+
+    # Signs login tokens. Unset, a random one is made at each start, so no
+    # secret lives in the repo but restarting logs everyone out.
+    jwt_secret: str = Field(
+        default_factory=lambda: secrets.token_urlsafe(32), min_length=32
+    )
+    # Must be true wherever the site is served over HTTPS.
+    cookie_secure: bool = False
 
 
 @lru_cache
