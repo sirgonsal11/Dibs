@@ -10,6 +10,10 @@ from app.models import (
     Role,
     Room,
     RoomSettings,
+    Task,
+    TaskCategory,
+    TaskStatus,
+    TaskType,
     User,
 )
 from app.services import auth
@@ -40,6 +44,29 @@ def add_member(
         )
     )
     session.flush()
+
+
+def make_task(
+    session: Session,
+    room_id: int,
+    user_id: int,
+    before_photo: str | None = None,
+    after_photo: str | None = None,
+) -> Task:
+    """An open task, inserted directly (the task endpoints come in step 7)."""
+    task = Task(
+        room_id=room_id,
+        type=TaskType.PENDING,
+        category=TaskCategory.DISHES,
+        reporter_id=user_id,
+        responsible_id=user_id,
+        status=TaskStatus.OPEN,
+        before_photo=before_photo,
+        after_photo=after_photo,
+    )
+    session.add(task)
+    session.flush()
+    return task
 
 
 def new_user(session: Session, name: str) -> User:

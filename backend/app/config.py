@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(
         default_factory=lambda: secrets.token_urlsafe(32), min_length=32
     )
+    # Where photos are kept (relative paths start from the backend folder).
+    storage_dir: str = "data/photos"
+
     # Must be true wherever the site is served over HTTPS.
     cookie_secure: bool = False
 

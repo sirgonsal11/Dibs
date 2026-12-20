@@ -3,12 +3,18 @@
 from fastapi import Cookie, Depends
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import get_session
 from app.errors import NotLoggedIn
 from app.models import User
 from app.services import auth
+from app.storage import LocalStorage, Storage
 
 AUTH_COOKIE = "access_token"
+
+
+def get_storage() -> Storage:
+    return LocalStorage(get_settings().storage_dir)
 
 
 def get_current_user(

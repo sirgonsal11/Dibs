@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_session
 from app.main import app
+from app.routers.deps import get_storage
+from app.storage import LocalStorage
 from tests.helpers import build_tree
 
 
@@ -46,8 +48,15 @@ def session(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(session: Session) -> Iterator[TestClient]:
+def storage(tmp_path: Path) -> LocalStorage:
+    """Photos go to a temporary folder that disappears after each test."""
+    return LocalStorage(tmp_path / "photos")
+
+
+@pytest.fixture
+def client(session: Session, storage: LocalStorage) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
+    app.dependency_overrides[get_storage] = lambda: storage
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()

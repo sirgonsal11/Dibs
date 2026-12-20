@@ -7,7 +7,7 @@ COPY app ./app
 COPY alembic.ini .
 COPY alembic ./alembic
 
-RUN useradd --system app
+RUN useradd --system app && mkdir -p /srv/data && chown app /srv/data
 USER app
 
 EXPOSE 8000

@@ -32,6 +32,11 @@ class Forbidden(AppError):
     detail = "You are not allowed to do that"
 
 
+class InvalidPhoto(AppError):
+    status_code = 422
+    detail = "That is not a usable photo"
+
+
 class Conflict(AppError):
     """The request is valid but does not fit the current state."""
 
