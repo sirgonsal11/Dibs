@@ -1,7 +1,18 @@
+from types import SimpleNamespace
+
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.models import Membership, MembershipStatus, Role
+from app.main import app
+from app.models import (
+    Membership,
+    MembershipStatus,
+    Role,
+    Room,
+    RoomSettings,
+    User,
+)
+from app.services import auth
 
 
 def make_room(client: TestClient, name: str = "Flat") -> dict:
@@ -11,7 +22,12 @@ def make_room(client: TestClient, name: str = "Flat") -> dict:
 
 
 def add_member(
-    session: Session, room_id: int, client: TestClient, role: Role = Role.MEMBER
+    session: Session,
+    room_id: int,
+    client: TestClient,
+    role: Role = Role.MEMBER,
+    promoted_by: int | None = None,
+    status: MembershipStatus = MembershipStatus.ACTIVE,
 ) -> None:
     """Puts a user in a room directly, without going through an invite."""
     session.add(
@@ -19,7 +35,73 @@ def add_member(
             room_id=room_id,
             user_id=client.user["id"],
             role=role,
-            status=MembershipStatus.ACTIVE,
+            promoted_by=promoted_by,
+            status=status,
         )
     )
     session.flush()
+
+
+def new_user(session: Session, name: str) -> User:
+    user = User(
+        email=f"{name.lower()}@example.com", password_hash="unused", display_name=name
+    )
+    session.add(user)
+    session.flush()
+    return user
+
+
+def client_for(user: User) -> TestClient:
+    """A client logged in as this user, without paying for a password check."""
+    client = TestClient(app)
+    client.cookies.set("access_token", auth.create_token(user.id))
+    return client
+
+
+def build_tree(session: Session) -> SimpleNamespace:
+    """A room with this admin tree, one plain member and one pending request.
+
+        Owen (owner)
+        |-- Ada (admin)
+        |     `-- Bo (admin)
+        |           `-- Cy (admin)
+        `-- Dee (admin)
+        Mia (member), Ned (pending)
+    """
+    users = {
+        name: new_user(session, name)
+        for name in ("Owen", "Ada", "Bo", "Cy", "Dee", "Mia", "Ned")
+    }
+    ids = {name: user.id for name, user in users.items()}
+
+    room = Room(name="Flat", created_by=ids["Owen"])
+    session.add(room)
+    session.flush()
+    session.add(RoomSettings(room_id=room.id))
+
+    rows = [
+        ("Owen", Role.OWNER, None, MembershipStatus.ACTIVE),
+        ("Ada", Role.ADMIN, "Owen", MembershipStatus.ACTIVE),
+        ("Bo", Role.ADMIN, "Ada", MembershipStatus.ACTIVE),
+        ("Cy", Role.ADMIN, "Bo", MembershipStatus.ACTIVE),
+        ("Dee", Role.ADMIN, "Owen", MembershipStatus.ACTIVE),
+        ("Mia", Role.MEMBER, None, MembershipStatus.ACTIVE),
+        ("Ned", Role.MEMBER, None, MembershipStatus.PENDING),
+    ]
+    for name, role, promoter, status in rows:
+        session.add(
+            Membership(
+                room_id=room.id,
+                user_id=ids[name],
+                role=role,
+                promoted_by=ids[promoter] if promoter else None,
+                status=status,
+            )
+        )
+    session.flush()
+
+    return SimpleNamespace(
+        room_id=room.id,
+        ids=ids,
+        clients={name: client_for(user) for name, user in users.items()},
+    )

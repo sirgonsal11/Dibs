@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from alembic import command
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_session
 from app.main import app
+from tests.helpers import build_tree
 
 
 def alembic_config(url: str) -> Config:
@@ -49,6 +51,12 @@ def client(session: Session) -> Iterator[TestClient]:
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def tree(session: Session, client: TestClient) -> SimpleNamespace:
+    """A room with a known admin tree. See helpers.build_tree."""
+    return build_tree(session)
 
 
 @pytest.fixture

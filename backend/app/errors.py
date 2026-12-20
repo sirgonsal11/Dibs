@@ -32,6 +32,13 @@ class Forbidden(AppError):
     detail = "You are not allowed to do that"
 
 
+class Conflict(AppError):
+    """The request is valid but does not fit the current state."""
+
+    status_code = 409
+    detail = "That is not possible in the current state"
+
+
 class InviteUnusable(AppError):
     status_code = 409
     detail = "This invite cannot be used"
