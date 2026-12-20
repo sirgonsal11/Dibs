@@ -1,0 +1,37 @@
+# Local development only: these credentials are not for a deployed database.
+services:
+  db:
+    image: mysql:8.4
+    command:
+      - --character-set-server=utf8mb4
+      - --default-time-zone=+00:00
+    environment:
+      MYSQL_DATABASE: dibs
+      MYSQL_USER: dibs
+      MYSQL_PASSWORD: dibs
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      # Creates the test database the first time the volume is initialized.
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP, so it only passes once first-time initialization has finished.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: mysql+pymysql://dibs:dibs@db:3306/dibs?charset=utf8mb4
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

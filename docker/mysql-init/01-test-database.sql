@@ -1,0 +1,2 @@
+CREATE DATABASE IF NOT EXISTS dibs_test CHARACTER SET utf8mb4;
+GRANT ALL PRIVILEGES ON dibs_test.* TO 'dibs'@'%';
