@@ -93,3 +93,24 @@ export interface TaskEvent {
   to_status: TaskStatus;
   at: string;
 }
+
+export interface MemberStats {
+  user_id: number;
+  display_name: string;
+  posted: number;
+  did_myself: number;
+  done_for_me: number;
+  did_for_others: number;
+  avg_resolve_seconds: number | null;
+  overdue: number;
+}
+
+export interface AppNotification {
+  id: number;
+  kind: string;
+  task_id: number | null;
+  room_id: number | null;
+  category: Category | null;
+  created_at: string;
+  read_at: string | null;
+}

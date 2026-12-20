@@ -52,6 +52,12 @@ export function RoomPage() {
         }
       />
 
+      <nav aria-label="Room" className="mb-4 flex gap-4 text-sm font-medium text-teal-700">
+        <Link to={`/rooms/${roomId}/members`}>Members</Link>
+        <Link to={`/rooms/${roomId}/stats`}>Stats</Link>
+        <Link to={`/rooms/${roomId}/settings`}>Settings</Link>
+      </nav>
+
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {FILTERS.map((item, index) => (
           <button

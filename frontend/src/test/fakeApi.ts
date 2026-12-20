@@ -1,4 +1,13 @@
-import type { Invite, Member, RoomDetail, RoomSummary, Task, TaskEvent } from "../api/types";
+import type {
+  AppNotification,
+  Invite,
+  Member,
+  MemberStats,
+  RoomDetail,
+  RoomSummary,
+  Task,
+  TaskEvent,
+} from "../api/types";
 
 /** A small in-memory backend for the screen tests: enough rules to drive the flows. */
 export interface FakeApi {
@@ -13,6 +22,8 @@ export interface FakeApi {
     tasks: Task[];
     events: TaskEvent[];
     joinStatus: "active" | "pending";
+    stats: MemberStats[];
+    notifications: AppNotification[];
   };
 }
 
@@ -79,6 +90,8 @@ export function installFakeApi(initial: Partial<FakeApi["state"]> = {}): FakeApi
       tasks: [],
       events: [],
       joinStatus: "active",
+      stats: [],
+      notifications: [],
       ...initial,
     },
   };
@@ -114,6 +127,41 @@ export function installFakeApi(initial: Partial<FakeApi["state"]> = {}): FakeApi
         return json(200, s.room);
       }
       if (route.match(/^\/rooms\/\d+\/members$/)) return json(200, s.members);
+      if (route.match(/^\/rooms\/\d+\/stats$/)) return json(200, s.stats);
+      if (key === "PATCH /rooms/7/settings") {
+        s.room = { ...s.room, settings: { ...s.room.settings, ...body } };
+        return json(200, s.room.settings);
+      }
+      if (key === "DELETE /rooms/7") return json(204);
+      if ((match = route.match(/^\/rooms\/\d+\/members\/(\d+)(\/approve)?$/))) {
+        const id = Number(match[1]);
+        if (match[2]) {
+          s.members = s.members.map((m) => (m.user_id === id ? { ...m, status: "active" } : m));
+        } else if (init?.method === "PATCH") {
+          const me = s.members.find((m) => m.user_id === s.me!.id)!;
+          s.members = s.members.map((m) =>
+            m.user_id === id ? { ...m, role: body.role, promoted_by: me.user_id } : m,
+          );
+        } else {
+          s.members = s.members.filter((m) => m.user_id !== id);
+          return json(204);
+        }
+        return json(200, s.members.find((m) => m.user_id === id));
+      }
+      if (key === "GET /notifications") return json(200, s.notifications);
+      if (key === "GET /notifications/unread-count") {
+        return json(200, { unread: s.notifications.filter((n) => n.read_at === null).length });
+      }
+      if (key === "POST /notifications/read-all") {
+        s.notifications = s.notifications.map((n) => ({ ...n, read_at: n.read_at ?? "2026-12-20T10:00:00+00:00" }));
+        return json(200, { updated: 1 });
+      }
+      if ((match = route.match(/^\/notifications\/(\d+)\/read$/))) {
+        s.notifications = s.notifications.map((n) =>
+          n.id === Number(match![1]) ? { ...n, read_at: "2026-12-20T10:00:00+00:00" } : n,
+        );
+        return json(200, s.notifications.find((n) => n.id === Number(match![1])));
+      }
       if (route.match(/^\/rooms\/\d+\/invites$/)) {
         if (init?.method === "POST") {
           const invite: Invite = {

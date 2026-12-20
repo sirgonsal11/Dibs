@@ -37,3 +37,30 @@ export function statusLabel(task: Task): string {
 
 /** Mirrors the backend rule: the poster has 10 minutes to cancel. */
 export const CANCEL_WINDOW_MS = 10 * MINUTE;
+
+/** "3h 20m" for an average time, or a dash when there is nothing to average yet. */
+export function duration(seconds: number | null): string {
+  if (seconds === null) return "–";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 1) return "under 1m";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return hours % 24 ? `${days}d ${hours % 24}h` : `${days}d`;
+}
+
+const NOTIFICATION_TEXT: Record<string, (what: string) => string> = {
+  review_requested: (what) => `${what} is waiting for your review`,
+  task_completed: (what) => `Someone cleaned up your ${what.toLowerCase()}`,
+  task_approved: (what) => `Your ${what.toLowerCase()} was approved`,
+  task_rejected: (what) => `Your ${what.toLowerCase()} was sent back`,
+  task_cancelled: (what) => `${what} was cancelled`,
+  reminder_halfway: (what) => `Your ${what.toLowerCase()} is halfway to its due time`,
+  task_overdue: (what) => `Your ${what.toLowerCase()} is overdue`,
+  task_auto_approved: (what) => `${what} was approved automatically`,
+};
+
+export function notificationText(kind: string, what: string): string {
+  return NOTIFICATION_TEXT[kind]?.(what) ?? "Something changed";
+}

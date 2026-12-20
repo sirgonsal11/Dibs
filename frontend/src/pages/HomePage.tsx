@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { useLogout, useMe } from "../api/auth";
+import { useUnreadCount } from "../api/notifications";
 import { useCreateRoom, useJoin, useRooms } from "../api/rooms";
 import { Field } from "../components/Field";
 import { Button, ErrorText, Loading } from "../components/ui";
@@ -9,6 +10,7 @@ import { Button, ErrorText, Loading } from "../components/ui";
 export function HomePage() {
   const { data: user } = useMe();
   const rooms = useRooms();
+  const unread = useUnreadCount();
   const logout = useLogout();
   const navigate = useNavigate();
 
@@ -19,6 +21,21 @@ export function HomePage() {
           <h1 className="text-2xl font-bold text-teal-800">Dibs</h1>
           <p className="text-sm text-stone-600">Hi, {user?.display_name}</p>
         </div>
+        <div className="flex items-center gap-2">
+        <Link
+          to="/notifications"
+          className="relative rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-800 active:bg-stone-100"
+        >
+          Inbox
+          {unread.data ? (
+            <span
+              aria-label={`${unread.data} unread`}
+              className="ml-1.5 rounded-full bg-teal-700 px-1.5 py-0.5 text-xs text-white"
+            >
+              {unread.data}
+            </span>
+          ) : null}
+        </Link>
         <Button
           variant="secondary"
           className="!px-3 !py-2 !text-sm"
@@ -27,6 +44,7 @@ export function HomePage() {
         >
           Log out
         </Button>
+        </div>
       </header>
 
       <section aria-labelledby="rooms-heading" className="space-y-3">

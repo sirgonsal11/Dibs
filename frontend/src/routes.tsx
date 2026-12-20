@@ -6,9 +6,13 @@ import { HomePage } from "./pages/HomePage";
 import { InvitePage } from "./pages/InvitePage";
 import { JoinPage } from "./pages/JoinPage";
 import { LoginPage } from "./pages/LoginPage";
+import { MembersPage } from "./pages/MembersPage";
 import { NewTaskPage } from "./pages/NewTaskPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { RoomPage } from "./pages/RoomPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { StatsPage } from "./pages/StatsPage";
 import { TaskPage } from "./pages/TaskPage";
 
 export const routes = [
@@ -30,6 +34,10 @@ export const routes = [
           { path: "/rooms/:roomId", element: <RoomPage /> },
           { path: "/rooms/:roomId/invite", element: <InvitePage /> },
           { path: "/rooms/:roomId/new", element: <NewTaskPage /> },
+          { path: "/rooms/:roomId/members", element: <MembersPage /> },
+          { path: "/rooms/:roomId/settings", element: <SettingsPage /> },
+          { path: "/rooms/:roomId/stats", element: <StatsPage /> },
+          { path: "/notifications", element: <NotificationsPage /> },
           { path: "/tasks/:taskId", element: <TaskPage /> },
         ],
       },
