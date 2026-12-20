@@ -25,6 +25,8 @@ services:
 
   backend:
     build: ./backend
+    # Apply any new migrations before serving.
+    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
     environment:
       DATABASE_URL: mysql+pymysql://dibs:dibs@db:3306/dibs?charset=utf8mb4
     ports:

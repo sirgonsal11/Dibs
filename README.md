@@ -12,6 +12,8 @@ docker compose up -d --build --wait
 
 The API is at http://localhost:8000, with docs at http://localhost:8000/docs.
 
+Database migrations are applied automatically when the backend container starts.
+
 ## Test it
 
 Tests use the `dibs_test` database in the same MySQL container. Run these from `backend/`:
