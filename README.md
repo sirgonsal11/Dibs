@@ -1,6 +1,6 @@
 # Dibs
 
-A chore accountability app for roommates. The backend (FastAPI, MySQL 8) comes first.
+A chore accountability app for roommates: a FastAPI and MySQL backend, and a React frontend.
 
 ## Run it
 
@@ -13,6 +13,10 @@ docker compose up -d --build --wait
 The API is at http://localhost:8000, with docs at http://localhost:8000/docs.
 
 Database migrations are applied automatically when the backend container starts.
+
+To fill a demo flat to try it with, see [backend/README.md](backend/README.md).
+
+The frontend is in [frontend/](frontend/README.md): `npm install` then `npm run dev` from there, and open http://localhost:5173.
 
 ## Test it
 

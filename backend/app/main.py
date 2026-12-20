@@ -20,7 +20,16 @@ async def lifespan(app: FastAPI):
         scheduler.shutdown(wait=False)
 
 
-app = FastAPI(title="Dibs", lifespan=lifespan)
+DESCRIPTION = """
+Roommates post a photo of a chore they are putting off, and a second person
+verifies it once it is done.
+
+**Try it from this page:** `POST /auth/login` first (the demo accounts from
+`python seed.py` work), then the other routes use the login cookie. Run
+`python seed.py` to fill a demo flat; see the README for the accounts.
+"""
+
+app = FastAPI(title="Dibs", description=DESCRIPTION, lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(rooms.router)

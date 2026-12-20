@@ -27,6 +27,7 @@ def list_members(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> list[MemberResponse]:
+    """Everyone in the room with their role, status and who promoted them. Active members only."""
     return [_response(m, u) for m, u in members.list_members(session, room_id, user.id)]
 
 
@@ -39,6 +40,7 @@ def approve_member(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> MemberResponse:
+    """Lets a pending joiner in. Admins and the owner."""
     return _response(*members.approve_member(session, room_id, user.id, member_id))
 
 
@@ -50,6 +52,7 @@ def change_role(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> MemberResponse:
+    """Promotes a member to admin or demotes an admin. Admins can only demote admins beneath them in the promotion tree; the owner can change anyone but themselves."""
     return _response(
         *members.change_role(session, room_id, user.id, member_id, body.role)
     )
@@ -62,4 +65,5 @@ def remove_member(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> None:
+    """Removes a member, or leaves the room if the id is your own. Any admin or the owner can remove a plain member; admins can remove only admins beneath them. The owner cannot leave."""
     members.remove_member(session, room_id, user.id, member_id)

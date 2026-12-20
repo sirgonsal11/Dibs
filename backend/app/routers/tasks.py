@@ -29,6 +29,7 @@ def create_task(
     session: Session = Depends(get_session),
     storage: Storage = Depends(get_storage),
 ) -> TaskResponse:
+    """Posts a chore with a photo. A `pending` task gets a due time (1 to 72 hours, default from the room settings); a `log` task is recorded as already done."""
     task = task_service.create_task(
         session,
         storage,
@@ -55,6 +56,7 @@ def list_tasks(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> list[TaskResponse]:
+    """The room's tasks, newest first. `mine` means tasks you own, did or are asked to verify."""
     tasks = task_service.list_tasks(
         session,
         room_id,
@@ -76,6 +78,7 @@ def get_task(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> TaskResponse:
+    """One task. `overdue` is worked out from the due time; it is not a stored status."""
     return TaskResponse.of(task_service.get_task(session, task_id, user.id), utcnow())
 
 
@@ -85,6 +88,7 @@ def get_events(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> list[EventResponse]:
+    """The task's history: every status change, who made it, and when (no actor means the system)."""
     events = task_service.list_events(session, task_id, user.id)
     return [EventResponse.of(event) for event in events]
 
@@ -100,6 +104,7 @@ def complete_task(
     session: Session = Depends(get_session),
     storage: Storage = Depends(get_storage),
 ) -> TaskResponse:
+    """Marks a task done with an 'after' photo. The owner (self-clean) must name a verifier; when anyone else helps, the owner verifies. Without verification in the room settings the task is done at once."""
     task = task_service.complete_task(
         session, storage, task_id, user.id, photos.read_limited(photo.file), verifier_id
     )
@@ -112,6 +117,7 @@ def approve_task(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> TaskResponse:
+    """Approves a task waiting for review. The verifier, or an admin who did not do the work."""
     return TaskResponse.of(task_service.approve_task(session, task_id, user.id), utcnow())
 
 
@@ -123,6 +129,7 @@ def reject_task(
     session: Session = Depends(get_session),
     storage: Storage = Depends(get_storage),
 ) -> TaskResponse:
+    """Sends a task back to `open` with a reason. The verifier, or an admin who did not do the work."""
     task = task_service.reject_task(session, storage, task_id, user.id, body.reason)
     return TaskResponse.of(task, utcnow())
 
@@ -150,6 +157,7 @@ def get_photo(
     session: Session = Depends(get_session),
     storage: Storage = Depends(get_storage),
 ) -> Response:
+    """The before or after photo. Active members of the room only; never a public file."""
     key, data = photos.get_task_photo(session, storage, task_id, kind, user.id)
     etag = f'"{key}"'
     headers = {**_HEADERS, "ETag": etag}

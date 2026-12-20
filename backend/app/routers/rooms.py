@@ -28,6 +28,7 @@ def create_room(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> RoomSummary:
+    """Creates a room. The caller becomes its owner, permanently, and gets the default settings."""
     room = rooms.create_room(session, user.id, body.name)
     _, membership, _ = rooms.get_room(session, room.id, user.id)
     return _summary(room, membership)
@@ -38,6 +39,7 @@ def list_rooms(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> list[RoomSummary]:
+    """Every room the caller has joined, including ones still waiting for admin approval."""
     return [_summary(room, m) for room, m in rooms.list_rooms(session, user.id)]
 
 
@@ -47,6 +49,7 @@ def get_room(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> RoomDetail:
+    """Room details, the caller's role and the current settings. Active members only (404 otherwise)."""
     room, membership, settings = rooms.get_room(session, room_id, user.id)
     return RoomDetail(
         id=room.id,
@@ -76,4 +79,5 @@ def delete_room(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> None:
+    """Deletes the room with its tasks, members and invites. Owner only."""
     rooms.delete_room(session, room_id, user.id)

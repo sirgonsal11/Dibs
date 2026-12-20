@@ -21,6 +21,7 @@ def _cookie_options() -> dict:
 
 @router.post("/auth/register", response_model=UserResponse, status_code=201)
 def register(body: RegisterRequest, session: Session = Depends(get_session)) -> User:
+    """Creates an account. The email must be new (409 if taken); the password needs 8 or more characters."""
     return auth.register(session, body.email, body.password, body.display_name)
 
 
@@ -30,6 +31,7 @@ def login(
     response: Response,
     session: Session = Depends(get_session),
 ) -> User:
+    """Checks the email and password and sets the login cookie, valid for 7 days. Do this first in /docs, then try the other routes."""
     user = auth.authenticate(session, body.email, body.password)
     response.set_cookie(
         AUTH_COOKIE,
@@ -42,9 +44,11 @@ def login(
 
 @router.post("/auth/logout", status_code=204)
 def logout(response: Response, _: User = Depends(get_current_user)) -> None:
+    """Clears the login cookie."""
     response.delete_cookie(AUTH_COOKIE, **_cookie_options())
 
 
 @router.get("/me", response_model=UserResponse)
 def me(user: User = Depends(get_current_user)) -> User:
+    """The logged-in user."""
     return user

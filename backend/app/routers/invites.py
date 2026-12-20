@@ -36,6 +36,7 @@ def create_invite(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> InviteResponse:
+    """Makes an invite with a link token and a 6-character code. Admins and the owner."""
     invite = invites.create_invite(
         session, room_id, user.id, body.max_uses, body.expires_in_days
     )
@@ -48,6 +49,7 @@ def list_invites(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> list[InviteResponse]:
+    """The room's invites, newest first. Admins and the owner."""
     return [_response(i) for i in invites.list_invites(session, room_id, user.id)]
 
 
@@ -57,6 +59,7 @@ def revoke_invite(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> None:
+    """Stops an invite from working. Admins and the owner."""
     invites.revoke_invite(session, invite_id, user.id)
 
 
@@ -66,4 +69,5 @@ def join(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> Membership:
+    """Joins a room with an invite token or code (send exactly one). Joining a room you are already in returns your membership. 409 if the invite is expired, revoked or used up. The member is `pending` if the room requires approval."""
     return invites.join(session, user.id, token=body.token, code=body.code)

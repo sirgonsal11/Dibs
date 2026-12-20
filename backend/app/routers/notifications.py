@@ -37,6 +37,7 @@ def unread_count(
 def read_all(
     user: User = Depends(get_current_user), session: Session = Depends(get_session)
 ) -> MarkedRead:
+    """Marks all of the caller's notifications as read."""
     return MarkedRead(updated=notification_service.mark_all_read(session, user.id))
 
 
@@ -46,6 +47,7 @@ def read_one(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> NotificationResponse:
+    """Marks one notification as read. Safe to repeat."""
     notification = notification_service.mark_read(session, notification_id, user.id)
     room_id, category = notification_service.get_context(session, notification)
     return NotificationResponse.of(notification, room_id, category)
