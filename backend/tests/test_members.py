@@ -1,8 +1,7 @@
-import pytest
 from sqlalchemy.orm import Session
 
 from app.models import MembershipStatus, RoomSettings
-from tests.helpers import add_member, make_room
+from tests.helpers import make_room
 
 
 def members(client, room_id: int) -> dict[str, dict]:
