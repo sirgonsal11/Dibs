@@ -23,6 +23,8 @@ function fakeBackend(options: { loggedIn?: boolean; takenEmail?: string } = {}) 
       const body = init?.body ? JSON.parse(String(init.body)) : {};
 
       switch (route) {
+        case "GET /rooms":
+          return json(200, []);
         case "GET /me":
           return user ? json(200, user) : json(401, { detail: "Not logged in" });
         case "POST /auth/login":
@@ -74,7 +76,7 @@ describe("logging in", () => {
     await user.type(await screen.findByLabelText("Email"), "alex@example.com");
     await user.type(screen.getByLabelText("Password"), "correct-horse");
     await user.click(screen.getByRole("button", { name: "Log in" }));
-    expect(await screen.findByText("Alex")).toBeInTheDocument();
+    expect(await screen.findByText("Hi, Alex")).toBeInTheDocument();
   });
 
   it("shows the backend's message for a wrong password and stays put", async () => {
@@ -91,7 +93,7 @@ describe("logging in", () => {
   it("skips the login page for someone already logged in", async () => {
     fakeBackend({ loggedIn: true });
     const router = renderApp("/login");
-    expect(await screen.findByText("Alex")).toBeInTheDocument();
+    expect(await screen.findByText("Hi, Alex")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
   });
 });
@@ -106,7 +108,7 @@ describe("registering", () => {
     await user.type(screen.getByLabelText("Password"), "correct-horse");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(await screen.findByText("Your rooms will show up here.")).toBeInTheDocument();
+    expect(await screen.findByText("Your rooms")).toBeInTheDocument();
     expect(calls).toContain("POST /auth/register");
     expect(calls).toContain("POST /auth/login");
   });

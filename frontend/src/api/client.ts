@@ -29,10 +29,17 @@ export async function request<T>(
 ): Promise<T> {
   let response: Response;
   try {
+    // A FormData body (photo uploads) sets its own Content-Type with the boundary.
+    const isForm = options.body instanceof FormData;
     response = await fetch(`/api${path}`, {
       method: options.method ?? "GET",
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers: options.body === undefined || isForm ? undefined : { "Content-Type": "application/json" },
+      body:
+        options.body === undefined
+          ? undefined
+          : isForm
+            ? (options.body as FormData)
+            : JSON.stringify(options.body),
     });
   } catch {
     throw new ApiError(0, "Could not reach the server. Check your connection.");

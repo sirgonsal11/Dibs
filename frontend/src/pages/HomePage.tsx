@@ -1,30 +1,140 @@
-import { useNavigate } from "react-router";
+import { type FormEvent, useState } from "react";
+import { Link, useNavigate } from "react-router";
 
 import { useLogout, useMe } from "../api/auth";
+import { useCreateRoom, useJoin, useRooms } from "../api/rooms";
+import { Field } from "../components/Field";
+import { Button, ErrorText, Loading } from "../components/ui";
 
-/** A placeholder until the rooms screens arrive in step 13. */
 export function HomePage() {
   const { data: user } = useMe();
+  const rooms = useRooms();
   const logout = useLogout();
   const navigate = useNavigate();
 
   return (
-    <main className="flex flex-1 flex-col py-6">
+    <main className="flex flex-1 flex-col gap-8 py-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-teal-800">Dibs</h1>
-        <button
-          type="button"
+        <div>
+          <h1 className="text-2xl font-bold text-teal-800">Dibs</h1>
+          <p className="text-sm text-stone-600">Hi, {user?.display_name}</p>
+        </div>
+        <Button
+          variant="secondary"
+          className="!px-3 !py-2 !text-sm"
           disabled={logout.isPending}
           onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/login") })}
-          className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 active:bg-stone-100"
         >
           Log out
-        </button>
+        </Button>
       </header>
-      <p className="mt-8 text-lg">
-        Hi, <span className="font-semibold">{user?.display_name}</span>.
-      </p>
-      <p className="mt-2 text-stone-600">Your rooms will show up here.</p>
+
+      <section aria-labelledby="rooms-heading" className="space-y-3">
+        <h2 id="rooms-heading" className="text-lg font-semibold">
+          Your rooms
+        </h2>
+        {rooms.isPending && <Loading />}
+        <ErrorText error={rooms.error} />
+        {rooms.data?.length === 0 && (
+          <p className="text-stone-600">You are not in a room yet. Create one or join with a code.</p>
+        )}
+        <ul className="space-y-2">
+          {rooms.data?.map((room) => (
+            <li key={room.id}>
+              {room.status === "pending" ? (
+                <div className="rounded-xl border border-dashed border-stone-300 bg-white p-4">
+                  <p className="font-semibold">{room.name}</p>
+                  <p className="text-sm text-stone-600">Waiting for an admin to let you in</p>
+                </div>
+              ) : (
+                <Link
+                  to={`/rooms/${room.id}`}
+                  className="block rounded-xl border border-stone-200 bg-white p-4 shadow-sm active:bg-stone-50"
+                >
+                  <p className="font-semibold">{room.name}</p>
+                  <p className="text-sm capitalize text-stone-600">{room.role}</p>
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <CreateRoom />
+      <JoinWithCode />
     </main>
+  );
+}
+
+function CreateRoom() {
+  const create = useCreateRoom();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    create.mutate(name.trim(), { onSuccess: (room) => navigate(`/rooms/${room.id}`) });
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <h2 className="text-lg font-semibold">Start a room</h2>
+      <Field
+        label="Room name"
+        name="room-name"
+        required
+        maxLength={100}
+        placeholder="Flat 4B"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <ErrorText error={create.error} />
+      <Button type="submit" block disabled={create.isPending}>
+        Create room
+      </Button>
+    </form>
+  );
+}
+
+function JoinWithCode() {
+  const join = useJoin();
+  const navigate = useNavigate();
+  const [code, setCode] = useState("");
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    join.mutate(
+      { code: code.trim().toUpperCase() },
+      {
+        onSuccess: (membership) =>
+          navigate(membership.status === "active" ? `/rooms/${membership.room_id}` : "/"),
+      },
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <h2 className="text-lg font-semibold">Join with a code</h2>
+      <Field
+        label="Invite code"
+        name="code"
+        required
+        maxLength={6}
+        autoCapitalize="characters"
+        autoComplete="off"
+        placeholder="ABC234"
+        value={code}
+        onChange={(event) => setCode(event.target.value)}
+      />
+      <ErrorText error={join.error} />
+      {join.isSuccess && join.data.status === "pending" && (
+        <p role="status" className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">
+          Request sent. An admin needs to let you in.
+        </p>
+      )}
+      <Button type="submit" variant="secondary" block disabled={join.isPending}>
+        Join room
+      </Button>
+    </form>
   );
 }

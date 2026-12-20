@@ -1,18 +1,21 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { registerPath, useNext } from "../lib/next";
+
 import { useLogin } from "../api/auth";
 import { Field } from "../components/Field";
 
 export function LoginPage() {
   const login = useLogin();
   const navigate = useNavigate();
+  const next = useNext();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    login.mutate({ email: email.trim(), password }, { onSuccess: () => navigate("/") });
+    login.mutate({ email: email.trim(), password }, { onSuccess: () => navigate(next, { replace: true }) });
   }
 
   return (
@@ -55,7 +58,7 @@ export function LoginPage() {
 
       <p className="mt-6 text-center text-sm text-stone-600">
         New here?{" "}
-        <Link to="/register" className="font-medium text-teal-700 underline">
+        <Link to={registerPath(next)} className="font-medium text-teal-700 underline">
           Create an account
         </Link>
       </p>
