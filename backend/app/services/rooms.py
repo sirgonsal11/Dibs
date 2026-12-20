@@ -44,6 +44,18 @@ def get_room(
     return room, membership, settings
 
 
+def update_settings(
+    session: Session, room_id: int, user_id: int, changes: dict
+) -> RoomSettings:
+    """Admins and the owner. Only the given fields change."""
+    permissions.require_admin(session, room_id, user_id)
+    settings = session.get(RoomSettings, room_id, with_for_update=True)
+    for name, value in changes.items():
+        setattr(settings, name, value)
+    session.commit()
+    return settings
+
+
 def delete_room(session: Session, room_id: int, user_id: int) -> None:
     permissions.require_owner(session, room_id, user_id)
     # The database cascades to settings, memberships, invites and tasks.

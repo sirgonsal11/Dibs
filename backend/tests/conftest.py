@@ -1,10 +1,14 @@
 """Tests run against a separate MySQL database, rolled back after each test."""
 
+import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+# Tests call the job functions directly; the timer must not run behind their back.
+os.environ.setdefault("SCHEDULER_ENABLED", "false")
+
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient

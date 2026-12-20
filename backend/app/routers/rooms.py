@@ -9,6 +9,7 @@ from app.schemas.rooms import (
     RoomDetail,
     RoomSummary,
     SettingsResponse,
+    SettingsUpdate,
 )
 from app.services import rooms
 
@@ -55,6 +56,18 @@ def get_room(
         my_role=membership.role,
         settings=SettingsResponse.model_validate(settings),
     )
+
+
+@router.patch("/rooms/{room_id}/settings", response_model=SettingsResponse)
+def update_settings(
+    room_id: int,
+    body: SettingsUpdate,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> SettingsResponse:
+    """Changes apply to tasks from now on: existing due times are not moved."""
+    settings = rooms.update_settings(session, room_id, user.id, body.changes())
+    return SettingsResponse.model_validate(settings)
 
 
 @router.delete("/rooms/{room_id}", status_code=204)

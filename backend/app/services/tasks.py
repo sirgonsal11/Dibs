@@ -31,6 +31,7 @@ from app.models import (
     TaskType,
 )
 from app.services import permissions, photos
+from app.services.notifications import Kind, notify
 from app.storage import Storage
 
 logger = logging.getLogger(__name__)
@@ -216,14 +217,21 @@ def complete_task(
         if verifier is None:
             task.resolved_at = now
             _transition(session, task, TaskStatus.DONE, user_id, now)
+            notify(session, [task.responsible_id], Kind.TASK_COMPLETED, task, user_id, now)
         else:
             _transition(session, task, TaskStatus.PENDING_REVIEW, user_id, now)
+            notify(session, [verifier], Kind.REVIEW_REQUESTED, task, user_id, now)
         session.commit()
     except Exception:
         session.rollback()
         _discard(storage, key)
         raise
     return task
+
+
+def _involved(task: Task) -> list[int | None]:
+    """Everyone with a stake in the task: whose it is, who cleaned it, who checks it."""
+    return [task.responsible_id, task.completed_by, task.verifier_id]
 
 
 def _require_can_decide(task: Task, membership: Membership) -> None:
@@ -244,6 +252,7 @@ def approve_task(session: Session, task_id: int, user_id: int) -> Task:
     now = utcnow()
     task.resolved_at = now
     _transition(session, task, TaskStatus.DONE, user_id, now)
+    notify(session, _involved(task), Kind.TASK_APPROVED, task, user_id, now)
     session.commit()
     return task
 
@@ -257,16 +266,27 @@ def reject_task(
         raise Conflict("Only a task waiting for review can be rejected")
 
     old_photo = task.after_photo
+    involved = _involved(task)  # before the completer and verifier are cleared
     task.completed_by = None
     task.verifier_id = None
     task.after_photo = None
     task.completed_at = None
     task.reject_reason = reason
-    _transition(session, task, TaskStatus.OPEN, user_id, utcnow())
+    now = utcnow()
+    _transition(session, task, TaskStatus.OPEN, user_id, now)
+    notify(session, involved, Kind.TASK_REJECTED, task, user_id, now)
     session.commit()
     # The event log keeps the history, not the discarded photo.
     _discard(storage, old_photo)
     return task
+
+
+def auto_approve_task(session: Session, task: Task, now: datetime) -> None:
+    """For the auto-approve job: the verifier took too long, so the system approves.
+    Does not commit; the job commits its whole batch."""
+    task.resolved_at = now
+    _transition(session, task, TaskStatus.DONE, None, now)
+    notify(session, _involved(task), Kind.TASK_AUTO_APPROVED, task, None, now)
 
 
 # --- cancelling -------------------------------------------------------------
@@ -297,6 +317,7 @@ def cancel_task(session: Session, task_id: int, user_id: int) -> Task:
 
     task.resolved_at = now
     _transition(session, task, TaskStatus.CANCELLED, user_id, now)
+    notify(session, _involved(task), Kind.TASK_CANCELLED, task, user_id, now)
     session.commit()
     return task
 

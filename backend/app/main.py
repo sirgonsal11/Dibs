@@ -1,16 +1,34 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.config import get_settings
 from app.errors import AppError
-from app.routers import auth, health, invites, members, rooms, tasks
+from app.jobs.scheduler import build_scheduler
+from app.routers.deps import get_storage
+from app.routers import auth, health, invites, members, notifications, rooms, stats, tasks
 
-app = FastAPI(title="Dibs")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    scheduler = None
+    if get_settings().scheduler_enabled:
+        scheduler = build_scheduler(get_storage())
+        scheduler.start()
+    yield
+    if scheduler is not None:
+        scheduler.shutdown(wait=False)
+
+
+app = FastAPI(title="Dibs", lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(rooms.router)
 app.include_router(invites.router)
 app.include_router(members.router)
 app.include_router(tasks.router)
+app.include_router(notifications.router)
+app.include_router(stats.router)
 
 
 @app.exception_handler(AppError)

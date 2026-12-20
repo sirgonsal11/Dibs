@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # Where photos are kept (relative paths start from the backend folder).
     storage_dir: str = "data/photos"
 
+    # Runs the reminder, auto-approve and retention jobs inside the API process.
+    scheduler_enabled: bool = True
+
     # Must be true wherever the site is served over HTTPS.
     cookie_secure: bool = False
 

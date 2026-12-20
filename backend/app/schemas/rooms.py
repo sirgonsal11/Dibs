@@ -24,6 +24,29 @@ class SettingsResponse(BaseModel):
     join_approval: bool
 
 
+class SettingsUpdate(BaseModel):
+    """Send only what changes. A value of null is not a way to reset a setting."""
+
+    due_hours: int | None = Field(default=None, ge=1, le=72)
+    retention_days: int | None = Field(default=None, ge=1, le=365)
+    require_verification: bool | None = None
+    auto_approve_hours: int | None = Field(default=None, ge=1, le=168)
+    join_approval: bool | None = None
+
+    @model_validator(mode="after")
+    def at_least_one_value(self) -> "SettingsUpdate":
+        if not self.changes():
+            raise ValueError("Send at least one setting to change")
+        return self
+
+    def changes(self) -> dict:
+        return {
+            name: getattr(self, name)
+            for name in self.model_fields_set
+            if getattr(self, name) is not None
+        }
+
+
 class RoomSummary(BaseModel):
     id: int
     name: str
