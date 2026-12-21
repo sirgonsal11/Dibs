@@ -102,3 +102,28 @@ def test_deleting_a_room_cascades(session: Session, user: User, room: Room) -> N
 
     for model in (RoomSettings, Membership, Task, TaskEvent, Notification):
         assert session.scalar(select(func.count()).select_from(model)) == 0
+
+
+def test_database_accepts_every_task_category(session: Session, user: User, room: Room) -> None:
+    for category in TaskCategory:
+        session.add(
+            Task(
+                room_id=room.id,
+                type=TaskType.PENDING,
+                category=category,
+                reporter_id=user.id,
+                responsible_id=user.id,
+                status=TaskStatus.OPEN,
+            )
+        )
+    session.flush()
+
+
+def test_database_rejects_unknown_task_category(session: Session, user: User, room: Room) -> None:
+    statement = text(
+        "INSERT INTO tasks (room_id, type, category, note, reporter_id, responsible_id, status) "
+        "VALUES (:room, 'pending', 'gardening', '', :user, :user, 'open')"
+    )
+
+    with pytest.raises(DBAPIError):
+        session.execute(statement, {"room": room.id, "user": user.id})

@@ -17,6 +17,12 @@ class TaskCategory(enum.Enum):
     LAUNDRY = "laundry"
     VACUUM = "vacuum"
     TRASH = "trash"
+    BATHROOM = "bathroom"
+    KITCHEN = "kitchen"
+    COOKING = "cooking"
+    GROCERIES = "groceries"
+    FLOORS = "floors"
+    TIDYING = "tidying"
     CUSTOM = "custom"
 
 

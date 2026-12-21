@@ -4,13 +4,30 @@ export type Role = "owner" | "admin" | "member";
 export type MembershipStatus = "active" | "pending";
 export type TaskStatus = "open" | "pending_review" | "done" | "cancelled";
 export type TaskType = "pending" | "log";
-export type Category = "dishes" | "laundry" | "vacuum" | "trash" | "custom";
+export type Category =
+  | "dishes"
+  | "laundry"
+  | "vacuum"
+  | "trash"
+  | "bathroom"
+  | "kitchen"
+  | "cooking"
+  | "groceries"
+  | "floors"
+  | "tidying"
+  | "custom";
 
 export const CATEGORIES: { value: Category; label: string }[] = [
   { value: "dishes", label: "Dishes" },
+  { value: "trash", label: "Trash and recycling" },
   { value: "laundry", label: "Laundry" },
-  { value: "vacuum", label: "Vacuum" },
-  { value: "trash", label: "Trash" },
+  { value: "vacuum", label: "Vacuuming and sweeping" },
+  { value: "bathroom", label: "Bathroom cleaning" },
+  { value: "kitchen", label: "Kitchen cleaning" },
+  { value: "cooking", label: "Cooking" },
+  { value: "groceries", label: "Groceries and shared supplies" },
+  { value: "floors", label: "Mopping and floors" },
+  { value: "tidying", label: "Tidying common areas" },
   { value: "custom", label: "Other" },
 ];
 
